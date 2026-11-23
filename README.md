@@ -15,7 +15,7 @@
 
 ---
 
-## 🔄 Vòng Đời Hóa Đơn (HoaDonDienTu v2)
+##  Vòng Đời Hóa Đơn (HoaDonDienTu)
 ```text
 Pending ──xacNhanHoaDon (người mua)──────────────▶ Confirmed
 Pending ──tuChoiHoaDon + ghiChu (người mua)──────▶ Rejected
@@ -39,7 +39,7 @@ Mã hóa đơn bị hủy hoặc từ chối **vẫn bị chiếm vĩnh viễn**
 
 ---
 
-## 🌐 Hợp Đồng v2 Đã Triển Khai (Sepolia)
+## Hợp Đồng v2 Đã Triển Khai (Sepolia)
 | Thông tin | Giá trị |
 |---|---|
 | Địa chỉ contract | [`0x3aDc03271FeAb484c84598874aB08DeEec89dEF4`](https://sepolia.etherscan.io/address/0x3aDc03271FeAb484c84598874aB08DeEec89dEF4#code) |
@@ -52,7 +52,7 @@ Bytecode on-chain khớp tuyệt đối với bytecode biên dịch từ `contra
 
 ---
 
-## 🖥️ Giao Diện Web (frontend/ - React + Vite)
+## Giao Diện Web (frontend/ - React + Vite)
 ```bash
 cd frontend
 npm install
@@ -98,7 +98,7 @@ d:\block chain\
 
 ---
 
-## 🧪 Kiểm Thử Hợp Đồng Trên EVM (Hardhat)
+## Kiểm Thử Hợp Đồng Trên EVM (Hardhat)
 ```bash
 npm install
 npm test            # 35 test (nếu mạng chặn tải solc: đặt USE_SOLCJS=1 rồi chạy lại)
