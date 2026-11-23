@@ -7,9 +7,9 @@
 Đề tài nghiên cứu và ứng dụng công nghệ **Hợp đồng thông minh (Smart Contract)** trên nền tảng **Ethereum Virtual Machine (EVM)** nhằm giải quyết triệt để vấn nạn gian lận hóa đơn GTGT, mua bán hóa đơn khống của các doanh nghiệp "ma" và kê khai trùng lặp hóa đơn tại nhiều chi cục thuế.
 
 ### Các Tính Năng Nổi Bật:
-1. **Tính Duy Nhất Tuyệt Đối:** Mã hóa đơn được kiểm tra độc nhất bằng bảng băm `mapping(string => bool)`. Mọi nỗ lực phát hành lại mã hóa đơn đã có lập tức bị máy ảo EVM kích hoạt `revert` từ chối giao dịch.
+1. **Tính Duy Nhất :** Mã hóa đơn được kiểm tra độc nhất bằng bảng băm `mapping(string => bool)`. Mọi nỗ lực phát hành lại mã hóa đơn đã có lập tức bị máy ảo EVM kích hoạt `revert` từ chối giao dịch.
 2. **Tính Bất Biến (Immutability):** Một khi hóa đơn đã được xác nhận vào block trên Sepolia Testnet, không bất kỳ cá nhân hay quản trị viên nào có thể sửa đổi hay tiêu hủy lén lút.
-3. **Minh Bạch & Đối Soát Tức Thì:** Người bán, người mua và cơ quan thuế đều có thể tra cứu độc lập dữ liệu 24/7 trực tiếp từ sổ cái Blockchain.
+3. **Minh Bạch & Đối Soát :** Người bán, người mua và cơ quan thuế đều có thể tra cứu độc lập dữ liệu 24/7 trực tiếp từ sổ cái Blockchain.
 
 4. **Vòng đời hóa đơn & Trọng tài (v2):** Hóa đơn đi qua các trạng thái `Pending → Confirmed / Rejected / Cancelled`. Người mua xác nhận hoặc từ chối (kèm lý do `ghiChu`), người bán chỉ được hủy khi còn `Pending`. Tranh chấp do **Arbiter** phân xử (`raiseDispute` / `resolveDispute`).
 
