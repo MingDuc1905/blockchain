@@ -1,20 +1,23 @@
 import React, { useState, useEffect } from 'react';
 import { ethers } from 'ethers';
 import { Web3Provider, useWeb3 } from './context/Web3Context';
-import { CONTRACT_CONFIG } from './utils/contract';
+import { CONTRACT_CONFIG, ISSUER_ADDRESS } from './utils/contract';
+import { TRANG_THAI, parseInvoiceResult, sameAddress } from './utils/invoiceStatus';
 import AppSidebar from './components/AppSidebar';
 import SiteHeader from './components/SiteHeader';
 import SectionCards from './components/SectionCards';
 import DashboardTab from './components/DashboardTab';
 import IssueInvoiceTab from './components/IssueInvoiceTab';
 import LookupTab from './components/LookupTab';
+import MyInvoicesTab from './components/MyInvoicesTab';
+import ArbiterDisputeTab from './components/ArbiterDisputeTab';
 import DataTable from './components/DataTable';
 import CommandPalette from './components/CommandPalette';
 import InvoicePrintModal from './components/InvoicePrintModal';
 import { Search, Plus } from './components/Icons';
 
 function DashboardApp() {
-  const { readContract, latestBlock, fetchBlockNumber, toast } = useWeb3();
+  const { readContract, latestBlock, fetchBlockNumber, toast, account, arbiter } = useWeb3();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [invoices, setInvoices] = useState([]);
   const [loadingLedger, setLoadingLedger] = useState(false);
@@ -36,13 +39,13 @@ function DashboardApp() {
         const filter = readContract.filters.HoaDonPhatHanh();
         let events = [];
         try {
-          events = await readContract.queryFilter(filter, 11940000, 'latest');
+          events = await readContract.queryFilter(filter, CONTRACT_CONFIG.deployBlock || 11940000, 'latest');
         } catch (filterErr) {
-          console.warn("queryFilter 11940000-latest gặp lỗi giới hạn block range, chuyển sang fallback RPC:", filterErr);
+          console.warn("queryFilter từ block triển khai gặp lỗi giới hạn block range, chuyển sang fallback RPC:", filterErr);
           try {
             const fallbackProvider = new ethers.JsonRpcProvider('https://sepolia.gateway.tenderly.co');
             const fallbackContract = new ethers.Contract(CONTRACT_CONFIG.address, CONTRACT_CONFIG.abi, fallbackProvider);
-            events = await fallbackContract.queryFilter(filter, 11940000, 'latest');
+            events = await fallbackContract.queryFilter(filter, CONTRACT_CONFIG.deployBlock || 11940000, 'latest');
           } catch (fbErr) {
             console.warn("Fallback RPC cũng gặp lỗi:", fbErr);
           }
@@ -63,7 +66,8 @@ function DashboardApp() {
         const code = list[i];
         try {
           const hd = await readContract.traCuuHoaDon(code);
-          const [maHoaDon, nguoiBan, nguoiMua, giaTri, thoiGian] = hd;
+          const parsed = parseInvoiceResult(hd);
+          const { maHoaDon, nguoiBan, nguoiMua, giaTri, thoiGian, trangThai, ghiChu } = parsed;
           const key = `${giaTri.toString()}_${thoiGian.toString()}`;
           const eventTx = eventTxMap[key];
           const storedTx = localStorage.getItem('tx_' + code);
@@ -72,8 +76,10 @@ function DashboardApp() {
             maHoaDon,
             nguoiBan,
             nguoiMua,
-            giaTri: Number(giaTri),
-            thoiGian: Number(thoiGian),
+            giaTri,
+            thoiGian,
+            trangThai,
+            ghiChu,
             txHash: eventTx || storedTx || null
           });
         } catch (e) {
@@ -88,13 +94,33 @@ function DashboardApp() {
     }
   };
 
-  const totalRevenue = invoices.reduce((acc, cur) => acc + (cur.giaTri || 0), 0);
+  // Doanh thu on-chain chỉ tính các hóa đơn đã được người mua (hoặc Trọng tài) xác nhận
+  const totalRevenue = invoices
+    .filter((inv) => inv.trangThai === TRANG_THAI.CONFIRMED)
+    .reduce((acc, cur) => acc + (cur.giaTri || 0), 0);
+
+  const isIssuer = sameAddress(account, ISSUER_ADDRESS);
+  const isArbiter = sameAddress(account, arbiter);
+  const isCustomer = !!account && !isIssuer && !isArbiter;
 
   useEffect(() => {
     if (readContract) {
       loadLedger();
     }
   }, [readContract]);
+
+  // Tự động điều hướng Tab phù hợp theo vai trò của ví
+  useEffect(() => {
+    if (isCustomer && (activeTab === 'dashboard' || activeTab === 'issue')) {
+      setActiveTab('my-invoices');
+    } else if (isArbiter && (activeTab === 'dashboard' || activeTab === 'issue')) {
+      setActiveTab('disputes');
+    } else if (!account && (activeTab === 'dashboard' || activeTab === 'issue')) {
+      setActiveTab('lookup');
+    } else if (isIssuer && (activeTab === 'my-invoices' || activeTab === 'disputes')) {
+      setActiveTab('dashboard');
+    }
+  }, [account, arbiter]);
 
   const handleSelectInvoiceForLookup = (code) => {
     setLookupInitialCode(code);
@@ -125,10 +151,12 @@ function DashboardApp() {
           <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
             <div>
               <h2 className="text-2xl font-bold tracking-tight text-zinc-950">
-                {activeTab === 'dashboard' && 'Dashboard Tổng Quan'}
+                {activeTab === 'dashboard' && 'Dashboard Doanh Nghiệp'}
                 {activeTab === 'issue' && 'Kê Khai & Ký Số Hóa Đơn Mới'}
                 {activeTab === 'lookup' && 'Tra Cứu & Xác Thực Toàn Vẹn'}
                 {activeTab === 'ledger' && 'Sổ Cái Hóa Đơn Điện Tử On-Chain'}
+                {activeTab === 'my-invoices' && 'Hóa Đơn Mua Vào Của Tôi'}
+                {activeTab === 'disputes' && 'Xử Lý Tranh Chấp & Phán Quyết'}
               </h2>
               <p className="text-xs text-zinc-700 mt-1 max-w-md leading-relaxed">
                 Hệ thống hóa đơn điện tử chống gian lận thuế doanh nghiệp trên mạng Ethereum Sepolia.
@@ -143,13 +171,15 @@ function DashboardApp() {
                 <Search className="w-3.5 h-3.5 text-zinc-600" />
                 <span>Tìm Kiếm (Ctrl K)</span>
               </button>
-              <button 
-                onClick={() => setActiveTab('issue')}
-                className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-semibold rounded-md bg-zinc-900 text-white hover:bg-zinc-800 transition-colors shadow-xs btn-tactile cursor-pointer"
-              >
-                <Plus className="w-3.5 h-3.5 text-white" />
-                <span>Lập Hóa Đơn Mới</span>
-              </button>
+              {isIssuer && (
+                <button 
+                  onClick={() => setActiveTab('issue')}
+                  className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-semibold rounded-md bg-zinc-900 text-white hover:bg-zinc-800 transition-colors shadow-xs btn-tactile cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5 text-white" />
+                  <span>Lập Hóa Đơn Mới</span>
+                </button>
+              )}
             </div>
           </div>
 
@@ -177,7 +207,25 @@ function DashboardApp() {
             )}
 
             {activeTab === 'lookup' && (
-              <LookupTab initialCode={lookupInitialCode} />
+              <LookupTab initialCode={lookupInitialCode} onInvoiceChanged={loadLedger} />
+            )}
+
+            {activeTab === 'my-invoices' && (
+              <MyInvoicesTab 
+                invoices={invoices} 
+                loading={loadingLedger}
+                onRefresh={loadLedger} 
+                onSelectInvoice={handleSelectInvoiceForLookup}
+              />
+            )}
+
+            {activeTab === 'disputes' && (
+              <ArbiterDisputeTab 
+                invoices={invoices} 
+                loading={loadingLedger}
+                onRefresh={loadLedger} 
+                onSelectInvoice={handleSelectInvoiceForLookup}
+              />
             )}
 
             {activeTab === 'ledger' && (

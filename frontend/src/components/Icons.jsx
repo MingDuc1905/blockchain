@@ -15,7 +15,7 @@ import {
   X as PhosphorX,
   ArrowRight as PhosphorArrowRight,
   CaretRight,
-  Receipt,
+  Receipt as PhosphorReceipt,
   FileText as PhosphorFileText,
   SealCheck,
   Cpu as PhosphorCpu,
@@ -59,7 +59,8 @@ export const Circle = wrap(PhosphorCircle);
 export const X = wrap(PhosphorX);
 export const ArrowRight = wrap(PhosphorArrowRight);
 export const ChevronRight = wrap(CaretRight);
-export const FileText = wrap(Receipt);
+export const Receipt = wrap(PhosphorReceipt);
+export const FileText = wrap(PhosphorFileText);
 export const FileCheck = wrap(SealCheck);
 export const Cpu = wrap(PhosphorCpu);
 export const User = wrap(PhosphorUser);

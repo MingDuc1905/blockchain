@@ -23,14 +23,23 @@ Thumbs.db
 ~$*.docx
 ~$*.pptx
 
-# Document and Slide Binaries (excluded from repo per user request)
+# Document and Slide Binaries & Docs (excluded from repo per user request)
 *.docx
 *.pptx
 *.pdf
-docs/*.docx
-docs/*.pdf
+docs/
+docs/**
 slides/
 slides/**
 
 # Agent rules
 AGENTS.md
+
+# Local signing secrets and transaction evidence
+.env
+.env.*
+node_modules/
+artifacts/
+cache/
+deployments/hardhat.json
+deployments/localhost.json
