@@ -1,8 +1,6 @@
-export const ISSUER_ADDRESS = "0xD6B34Fc801a7Cd7ebe4CB20Cc7d3550DCB21553F";
-
 export const CONTRACT_CONFIG = {
-  address: "0x3aDc03271FeAb484c84598874aB08DeEec89dEF4",
-  deployBlock: 12179409, // block triển khai (giới hạn phạm vi quét event)
+  address: "0xd06008c1a513045b74E2cB7efBf998E6D6C8955e",
+  deployBlock: 12210296, // block triển khai (giới hạn phạm vi quét event)
   chainId: "0xaa36a7",
   chainIdDecimal: 11155111,
   chainName: "Sepolia Testnet",
@@ -80,6 +78,25 @@ export const CONTRACT_CONFIG = {
       "anonymous": false,
       "inputs": [
         {
+          "indexed": true,
+          "internalType": "address",
+          "name": "vi",
+          "type": "address"
+        },
+        {
+          "indexed": false,
+          "internalType": "bool",
+          "name": "duocPhep",
+          "type": "bool"
+        }
+      ],
+      "name": "QuyenNguoiBanThayDoi",
+      "type": "event"
+    },
+    {
+      "anonymous": false,
+      "inputs": [
+        {
           "indexed": false,
           "internalType": "string",
           "name": "maHoaDon",
@@ -137,6 +154,19 @@ export const CONTRACT_CONFIG = {
         }
       ],
       "stateMutability": "view",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "_vi",
+          "type": "address"
+        }
+      ],
+      "name": "capPhepNguoiBan",
+      "outputs": [],
+      "stateMutability": "nonpayable",
       "type": "function"
     },
     {
@@ -236,6 +266,25 @@ export const CONTRACT_CONFIG = {
       "type": "function"
     },
     {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "",
+          "type": "address"
+        }
+      ],
+      "name": "nguoiBanDuocPhep",
+      "outputs": [
+        {
+          "internalType": "bool",
+          "name": "",
+          "type": "bool"
+        }
+      ],
+      "stateMutability": "view",
+      "type": "function"
+    },
+    {
       "inputs": [],
       "name": "owner",
       "outputs": [
@@ -311,6 +360,19 @@ export const CONTRACT_CONFIG = {
         }
       ],
       "name": "setArbiter",
+      "outputs": [],
+      "stateMutability": "nonpayable",
+      "type": "function"
+    },
+    {
+      "inputs": [
+        {
+          "internalType": "address",
+          "name": "_vi",
+          "type": "address"
+        }
+      ],
+      "name": "thuHoiPhepNguoiBan",
       "outputs": [],
       "stateMutability": "nonpayable",
       "type": "function"

@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { ethers } from 'ethers';
 import { Web3Provider, useWeb3 } from './context/Web3Context';
-import { CONTRACT_CONFIG, ISSUER_ADDRESS } from './utils/contract';
+import { CONTRACT_CONFIG } from './utils/contract';
 import { TRANG_THAI, parseInvoiceResult, sameAddress } from './utils/invoiceStatus';
 import AppSidebar from './components/AppSidebar';
 import SiteHeader from './components/SiteHeader';
@@ -17,7 +17,7 @@ import InvoicePrintModal from './components/InvoicePrintModal';
 import { Search, Plus } from './components/Icons';
 
 function DashboardApp() {
-  const { readContract, latestBlock, fetchBlockNumber, toast, account, arbiter } = useWeb3();
+  const { readContract, latestBlock, fetchBlockNumber, toast, account, arbiter, isAuthorizedSeller } = useWeb3();
   const [activeTab, setActiveTab] = useState('dashboard');
   const [invoices, setInvoices] = useState([]);
   const [loadingLedger, setLoadingLedger] = useState(false);
@@ -99,7 +99,7 @@ function DashboardApp() {
     .filter((inv) => inv.trangThai === TRANG_THAI.CONFIRMED)
     .reduce((acc, cur) => acc + (cur.giaTri || 0), 0);
 
-  const isIssuer = sameAddress(account, ISSUER_ADDRESS);
+  const isIssuer = isAuthorizedSeller;
   const isArbiter = sameAddress(account, arbiter);
   const isCustomer = !!account && !isIssuer && !isArbiter;
 
@@ -120,7 +120,7 @@ function DashboardApp() {
     } else if (isIssuer && (activeTab === 'my-invoices' || activeTab === 'disputes')) {
       setActiveTab('dashboard');
     }
-  }, [account, arbiter]);
+  }, [account, arbiter, isAuthorizedSeller]);
 
   const handleSelectInvoiceForLookup = (code) => {
     setLookupInitialCode(code);

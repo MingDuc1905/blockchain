@@ -14,6 +14,7 @@ export function Web3Provider({ children }) {
   const [toast, setToast] = useState(null);
   const [latestBlock, setLatestBlock] = useState(null);
   const [arbiter, setArbiter] = useState(null);
+  const [isAuthorizedSeller, setIsAuthorizedSeller] = useState(false);
 
   const fetchBlockNumber = async () => {
     try {
@@ -107,6 +108,9 @@ export function Web3Provider({ children }) {
       setWriteContract(contract);
       setReadContract(contract);
 
+      const authorized = await contract.nguoiBanDuocPhep(activeAccount).catch(() => false);
+      setIsAuthorizedSeller(authorized);
+
       // Cập nhật balance
       const balanceWei = await browserProvider.getBalance(activeAccount);
       setBalance(parseFloat(ethers.formatEther(balanceWei)).toFixed(4));
@@ -125,6 +129,7 @@ export function Web3Provider({ children }) {
     setWriteContract(null);
     setBalance('0.0000');
     setNetworkOk(false);
+    setIsAuthorizedSeller(false);
   };
 
   const refreshBalance = async () => {
@@ -145,6 +150,7 @@ export function Web3Provider({ children }) {
       writeContract,
       latestBlock,
       arbiter,
+      isAuthorizedSeller,
       fetchBlockNumber,
       connectWallet,
       disconnectWallet,

@@ -14,6 +14,7 @@ describe("HoaDonDienTu v2 - vòng đời hóa đơn & Arbiter", function () {
     const F = await ethers.getContractFactory("HoaDonDienTu");
     contract = await F.deploy(arbiter.address);
     await contract.waitForDeployment();
+    await contract.connect(owner).capPhepNguoiBan(seller.address);
   });
 
   // Phát hành 1 hóa đơn Pending từ seller cho buyer
@@ -380,6 +381,47 @@ describe("HoaDonDienTu v2 - vòng đời hóa đơn & Arbiter", function () {
       await contract.connect(arbiter).resolveDispute(MA, true);
       const hd = await contract.traCuuHoaDon(MA);
       expect(hd.trangThai).to.equal(TT.Confirmed);
+    });
+  });
+
+  describe("phân quyền người bán (whitelist)", function () {
+    it("revert neu vi chua duoc cap phep goi phatHanhHoaDon", async function () {
+      await expect(
+        contract.connect(other).phatHanhHoaDon("HD-UNAUTH-01", buyer.address, GIA)
+      ).to.be.revertedWith("Loi: Vi nay chua duoc cap phep phat hanh hoa don!");
+    });
+
+    it("owner cap phep thanh cong, vi do phat hanh duoc sau khi cap", async function () {
+      await expect(contract.connect(owner).capPhepNguoiBan(other.address))
+        .to.emit(contract, "QuyenNguoiBanThayDoi")
+        .withArgs(other.address, true);
+      expect(await contract.nguoiBanDuocPhep(other.address)).to.equal(true);
+
+      await expect(
+        contract.connect(other).phatHanhHoaDon("HD-AUTH-01", buyer.address, GIA)
+      ).to.emit(contract, "HoaDonPhatHanh");
+    });
+
+    it("khong phai owner thi khong duoc goi capPhepNguoiBan/thuHoiPhepNguoiBan", async function () {
+      await expect(
+        contract.connect(other).capPhepNguoiBan(other.address)
+      ).to.be.revertedWith("Loi: Chi chu so huu hop dong moi duoc thuc hien!");
+
+      await expect(
+        contract.connect(other).thuHoiPhepNguoiBan(seller.address)
+      ).to.be.revertedWith("Loi: Chi chu so huu hop dong moi duoc thuc hien!");
+    });
+
+    it("thuHoiPhepNguoiBan lam vi do khong con phat hanh duoc nua", async function () {
+      await contract.connect(owner).capPhepNguoiBan(other.address);
+      await expect(contract.connect(owner).thuHoiPhepNguoiBan(other.address))
+        .to.emit(contract, "QuyenNguoiBanThayDoi")
+        .withArgs(other.address, false);
+      expect(await contract.nguoiBanDuocPhep(other.address)).to.equal(false);
+
+      await expect(
+        contract.connect(other).phatHanhHoaDon("HD-REVOKED-01", buyer.address, GIA)
+      ).to.be.revertedWith("Loi: Vi nay chua duoc cap phep phat hanh hoa don!");
     });
   });
 });

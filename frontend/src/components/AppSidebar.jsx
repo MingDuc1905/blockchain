@@ -1,6 +1,6 @@
 import React from 'react';
 import { useWeb3 } from '../context/Web3Context';
-import { CONTRACT_CONFIG, shortenAddress, ISSUER_ADDRESS } from '../utils/contract';
+import { CONTRACT_CONFIG, shortenAddress } from '../utils/contract';
 import { sameAddress } from '../utils/invoiceStatus';
 import { 
   LayoutDashboard, 
@@ -17,9 +17,9 @@ import {
 } from './Icons';
 
 export default function AppSidebar({ activeTab, onSelectTab }) {
-  const { account, balance, arbiter } = useWeb3();
+  const { account, balance, arbiter, isAuthorizedSeller } = useWeb3();
 
-  const isIssuer = sameAddress(account, ISSUER_ADDRESS);
+  const isIssuer = isAuthorizedSeller;
   const isArbiter = sameAddress(account, arbiter);
   const isCustomer = !!account && !isIssuer && !isArbiter;
 

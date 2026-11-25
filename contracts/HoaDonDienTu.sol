@@ -17,6 +17,9 @@ pragma solidity 0.8.20;
  *
  * Mã hóa đơn một khi đã phát hành sẽ bị chiếm vĩnh viễn, kể cả khi hóa đơn bị Cancelled/Rejected,
  * để không thể tái sử dụng mã (giữ nguyên cơ chế chống trùng lặp của phiên bản 1).
+ *
+ * Phát hành hóa đơn chỉ dành cho các ví doanh nghiệp đã được chủ sở hữu hợp đồng cấp phép
+ * (nguoiBanDuocPhep), tránh việc một ví bất kỳ chiếm mã hoặc phát hành hóa đơn rác.
  */
 contract HoaDonDienTu {
     // Các trạng thái trong vòng đời của một hóa đơn
@@ -47,6 +50,9 @@ contract HoaDonDienTu {
 
     // Trọng tài: bên thứ ba độc lập (ví dụ đại diện cơ quan thuế) phân xử tranh chấp
     address public arbiter;
+
+    // Danh sách các ví được cấp phép phát hành hóa đơn (chống chiếm mã / phát hành rác bởi ví lạ)
+    mapping(address => bool) public nguoiBanDuocPhep;
 
     // Bảng băm lưu trữ thông tin chi tiết hóa đơn theo mã hóa đơn
     mapping(string => HoaDon) private danhSachHoaDon;
@@ -81,6 +87,9 @@ contract HoaDonDienTu {
     // Sự kiện khi Arbiter được thay đổi
     event ArbiterThayDoi(address indexed arbiterCu, address indexed arbiterMoi);
 
+    // Sự kiện khi một ví được cấp hoặc thu hồi quyền phát hành hóa đơn
+    event QuyenNguoiBanThayDoi(address indexed vi, bool duocPhep);
+
     // ------------------------------------------------------------------
     //  PHÂN QUYỀN
     // ------------------------------------------------------------------
@@ -103,6 +112,10 @@ contract HoaDonDienTu {
         owner = msg.sender;
         arbiter = _arbiter;
         emit ArbiterThayDoi(address(0), _arbiter);
+
+        // Chủ sở hữu hợp đồng mặc định được cấp quyền phát hành hóa đơn
+        nguoiBanDuocPhep[msg.sender] = true;
+        emit QuyenNguoiBanThayDoi(msg.sender, true);
     }
 
     /**
@@ -113,6 +126,25 @@ contract HoaDonDienTu {
         require(_arbiterMoi != address(0), "Loi: Dia chi Arbiter khong hop le!");
         emit ArbiterThayDoi(arbiter, _arbiterMoi);
         arbiter = _arbiterMoi;
+    }
+
+    /**
+     * @notice Cấp quyền phát hành hóa đơn cho một ví doanh nghiệp (chỉ chủ sở hữu hợp đồng)
+     * @param _vi Địa chỉ ví doanh nghiệp cần cấp quyền
+     */
+    function capPhepNguoiBan(address _vi) public chiOwner {
+        require(_vi != address(0), "Loi: Dia chi vi khong hop le!");
+        nguoiBanDuocPhep[_vi] = true;
+        emit QuyenNguoiBanThayDoi(_vi, true);
+    }
+
+    /**
+     * @notice Thu hồi quyền phát hành hóa đơn của một ví doanh nghiệp (chỉ chủ sở hữu hợp đồng)
+     * @param _vi Địa chỉ ví doanh nghiệp cần thu hồi quyền
+     */
+    function thuHoiPhepNguoiBan(address _vi) public chiOwner {
+        nguoiBanDuocPhep[_vi] = false;
+        emit QuyenNguoiBanThayDoi(_vi, false);
     }
 
     // ------------------------------------------------------------------
@@ -130,6 +162,9 @@ contract HoaDonDienTu {
         address _nguoiMua,
         uint256 _giaTri
     ) public {
+        // Chỉ ví đã được cấp phép mới được phát hành hóa đơn (chống chiếm mã / phát hành rác)
+        require(nguoiBanDuocPhep[msg.sender], "Loi: Vi nay chua duoc cap phep phat hanh hoa don!");
+
         // Kiểm tra độ dài mã hóa đơn không được rỗng
         require(bytes(_maHoaDon).length > 0, "Loi: Ma hoa don khong duoc de trong!");
 
